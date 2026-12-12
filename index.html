@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#4B32C3" />
+  <meta name="description" content="DompetKu - Aplikasi web statis pencatatan keuangan pribadi, multi-dompet, anggaran, tabungan, utang piutang, dan laporan keuangan." />
+  <title>DompetKu — Pencatatan Keuangan Pribadi</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 CSS & Bootstrap Icons via CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <link href="assets/css/style.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ========================================================================
+       LAYAR KUNCI APLIKASI (PIN LOCK SCREEN)
+       ======================================================================== -->
+  <div id="lockOverlay" class="dk-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="text-center" style="max-width: 340px; width: 100%;">
+      <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 64px; height: 64px; border-radius: 20px; background: rgba(255,255,255,0.16); font-size: 1.8rem;">
+        <i class="bi bi-shield-lock-fill"></i>
+      </div>
+      <h4 id="lockTitle" class="text-white mb-1">DompetKu Terkunci</h4>
+      <p class="small text-white-50 mb-2">Masukkan PIN Anda untuk membuka catatan keuangan</p>
+
+      <div id="lockPinDots" class="dk-pin-dots"></div>
+      <div id="lockErrorMsg" class="small text-warning fw-semibold mb-3" style="min-height: 20px;"></div>
+
+      <div class="dk-keypad">
+        <button type="button" class="dk-key-btn" data-pin-key="1">1</button>
+        <button type="button" class="dk-key-btn" data-pin-key="2">2</button>
+        <button type="button" class="dk-key-btn" data-pin-key="3">3</button>
+        <button type="button" class="dk-key-btn" data-pin-key="4">4</button>
+        <button type="button" class="dk-key-btn" data-pin-key="5">5</button>
+        <button type="button" class="dk-key-btn" data-pin-key="6">6</button>
+        <button type="button" class="dk-key-btn" data-pin-key="7">7</button>
+        <button type="button" class="dk-key-btn" data-pin-key="8">8</button>
+        <button type="button" class="dk-key-btn" data-pin-key="9">9</button>
+        <button type="button" class="dk-key-btn fs-6" id="pinClearBtn" title="Hapus Semua">C</button>
+        <button type="button" class="dk-key-btn" data-pin-key="0">0</button>
+        <button type="button" class="dk-key-btn" id="pinBackspaceBtn" title="Hapus Satu Digit"><i class="bi bi-backspace"></i></button>
+      </div>
+      <button type="button" id="pinSubmitBtn" class="btn btn-light text-primary fw-bold rounded-pill px-4 mt-4 w-100">
+        <i class="bi bi-unlock me-1"></i> Buka Aplikasi
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       SHELL UTAMA APLIKASI (SIDEBAR DESKTOP + HEADER MOBILE + KONTEN + BOTTOM NAV)
+       ======================================================================== -->
+  <div class="dk-app-shell">
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="dk-sidebar" aria-label="Navigasi Utama Desktop">
+      <a href="#beranda" class="dk-brand" data-route="beranda">
+        <div class="dk-brand-logo"><i class="bi bi-wallet2"></i></div>
+        <div>
+          <div class="fw-bold fs-5" style="color: var(--dk-text-main); line-height: 1.1;">DompetKu</div>
+          <small class="text-muted" style="font-size: 0.74rem;">Keuangan Pribadi</small>
+        </div>
+      </a>
+
+      <button type="button" class="btn btn-dk-primary w-100 mb-3 d-flex align-items-center justify-content-center gap-2" onclick="TransactionsModule.openModal()">
+        <i class="bi bi-plus-circle-fill"></i> Catat Transaksi
+      </button>
+
+      <div class="dk-nav-group-label">Menu Utama</div>
+      <button type="button" class="dk-nav-link active" data-route="beranda"><i class="bi bi-house-door-fill"></i> Beranda</button>
+      <button type="button" class="dk-nav-link" data-route="transaksi"><i class="bi bi-receipt-cutoff"></i> Transaksi</button>
+      <button type="button" class="dk-nav-link" data-route="transfer"><i class="bi bi-arrow-left-right"></i> Transfer Dompet</button>
+      <button type="button" class="dk-nav-link" data-route="dompet"><i class="bi bi-credit-card-2-front"></i> Multi-Dompet</button>
+
+      <div class="dk-nav-group-label">Perencanaan & Catatan</div>
+      <button type="button" class="dk-nav-link" data-route="kategori"><i class="bi bi-tags"></i> Kategori Kustom</button>
+      <button type="button" class="dk-nav-link" data-route="anggaran"><i class="bi bi-pie-chart"></i> Anggaran Bulanan</button>
+      <button type="button" class="dk-nav-link" data-route="tabungan"><i class="bi bi-piggy-bank"></i> Target Tabungan</button>
+      <button type="button" class="dk-nav-link" data-route="utang"><i class="bi bi-journal-check"></i> Utang & Piutang</button>
+
+      <div class="dk-nav-group-label">Analisis & Sistem</div>
+      <button type="button" class="dk-nav-link" data-route="laporan"><i class="bi bi-bar-chart-line"></i> Laporan & Ekspor</button>
+      <button type="button" class="dk-nav-link" data-route="cadangan"><i class="bi bi-cloud-arrow-down"></i> Cadangan Data</button>
+      <button type="button" class="dk-nav-link" data-route="kunci"><i class="bi bi-shield-lock"></i> Kunci Aplikasi (PIN)</button>
+
+      <div class="mt-auto pt-3">
+        <div class="p-3 rounded-4" style="background: var(--dk-surface-soft); font-size: 0.78rem;">
+          <div class="fw-bold text-dark mb-1"><i class="bi bi-device-hdd text-primary me-1"></i> Penyimpanan Lokal</div>
+          <div class="text-muted">Data tersimpan aman di browser Anda. Cadangkan JSON secara berkala.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- AREA KONTEN UTAMA -->
+    <div class="dk-main-wrapper">
+      <!-- HEADER MOBILE -->
+      <header class="dk-mobile-header">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <div class="dk-brand-logo" style="width: 36px; height: 36px; font-size: 1.05rem; border-radius: 10px;">
+              <i class="bi bi-wallet2"></i>
+            </div>
+            <div>
+              <div class="fw-bold" style="color: var(--dk-text-main); font-size: 1rem; line-height: 1.1;">DompetKu</div>
+              <small id="mobilePageSubtitle" class="text-muted" style="font-size: 0.72rem;">Ringkasan Keuangan</small>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" id="mobileLockNowBtn" class="btn btn-sm btn-light rounded-circle border d-none" style="width: 36px; height: 36px;" title="Kunci Aplikasi" onclick="SecurityService.lockNow()">
+              <i class="bi bi-lock-fill text-primary"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-light rounded-circle border position-relative" style="width: 36px; height: 36px;" title="Peringatan & Pengingat" onclick="AppRouter.navigate('anggaran')">
+              <i class="bi bi-bell"></i>
+              <span id="mobileAlertDot" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle d-none"></span>
+            </button>
+            <button type="button" class="btn btn-sm btn-light rounded-circle border" style="width: 36px; height: 36px;" data-bs-toggle="offcanvas" data-bs-target="#mobileMoreDrawer" aria-label="Menu Lengkap">
+              <i class="bi bi-grid-fill text-primary"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ====================================================================
+           VIEW 1: BERANDA / DASHBOARD
+           ==================================================================== -->
+      <section id="view-beranda" class="dk-view-section active">
+        <div class="d-none d-lg-flex align-items-center justify-content-between mb-4">
+          <div>
+            <h3 class="mb-1">Halo, Selamat Datang di DompetKu 👋</h3>
+            <p class="text-muted mb-0 small">Pantau arus kas, saldo dompet, dan anggaran bulanan Anda dalam satu layar.</p>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" id="desktopLockNowBtn" class="btn btn-dk-soft d-none" onclick="SecurityService.lockNow()">
+              <i class="bi bi-lock-fill me-1"></i> Kunci Layar
+            </button>
+            <button type="button" class="btn btn-dk-primary" onclick="TransactionsModule.openModal()">
+              <i class="bi bi-plus-lg me-1"></i> Tambah Transaksi
+            </button>
+          </div>
+        </div>
+
+        <!-- Banner Peringatan Anggaran / Jatuh Tempo -->
+        <div id="dashboardAlertsContainer" class="mb-3"></div>
+
+        <div class="row g-4">
+          <!-- Kolom Kiri / Atas: Kartu Saldo Utama + Aksi Cepat + Ringkasan Pengeluaran -->
+          <div class="col-12 col-xl-5">
+            <!-- Hero Card Total Saldo Gabungan (Terinspirasi gambar referensi) -->
+            <div class="dk-hero-card mb-3">
+              <div class="d-flex justify-content-between align-items-start mb-2 position-relative" style="z-index: 1;">
+                <div>
+                  <span class="small text-white-50 fw-medium">Total Saldo Gabungan</span>
+                  <h2 id="dashTotalBalance" class="text-white fw-extrabold tabular-nums mt-1 mb-0" style="font-size: 1.9rem;">Rp 0</h2>
+                </div>
+                <div class="dk-card-chip" title="Dompet Digital Pribadi">
+                  <i class="bi bi-cpu text-white"></i>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center justify-content-between mt-3 pt-3 border-top border-white border-opacity-10 position-relative" style="z-index: 1;">
+                <div>
+                  <div class="small text-white-50" style="font-size: 0.74rem;">Pemasukan Bulan Ini</div>
+                  <div id="dashMonthIncome" class="fw-bold tabular-nums" style="color: #86EFAC;">+ Rp 0</div>
+                </div>
+                <div class="text-end">
+                  <div class="small text-white-50" style="font-size: 0.74rem;">Pengeluaran Bulan Ini</div>
+                  <div id="dashMonthExpense" class="fw-bold tabular-nums" style="color: #FCA5A5;">- Rp 0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 Tombol Aksi Cepat (Sesuai desain gambar referensi) -->
+            <div class="dk-card mb-3 py-3">
+              <div class="row g-2 text-center">
+                <div class="col-3">
+                  <button type="button" class="dk-quick-action w-100" onclick="TransactionsModule.openModal('expense')">
+                    <div class="dk-quick-box" style="background: #FEE2E2; color: #DC2626;">
+                      <i class="bi bi-arrow-up-right"></i>
+                    </div>
+                    <span>Pengeluaran</span>
+                  </button>
+                </div>
+                <div class="col-3">
+                  <button type="button" class="dk-quick-action w-100" onclick="TransactionsModule.openModal('income')">
+                    <div class="dk-quick-box" style="background: #DCFCE7; color: #16A34A;">
+                      <i class="bi bi-arrow-down-left"></i>
+                    </div>
+                    <span>Pemasukan</span>
+                  </button>
+                </div>
+                <div class="col-3">
+                  <button type="button" class="dk-quick-action w-100" onclick="AppRouter.navigate('transfer')">
+                    <div class="dk-quick-box" style="background: #EDE9FE; color: #5E43F3;">
+                      <i class="bi bi-arrow-left-right"></i>
+                    </div>
+                    <span>Transfer</span>
+                  </button>
+                </div>
+                <div class="col-3">
+                  <button type="button" class="dk-quick-action w-100" onclick="AppRouter.navigate('laporan')">
+                    <div class="dk-quick-box" style="background: #FEF3C7; color: #D97706;">
+                      <i class="bi bi-bar-chart-fill"></i>
+                    </div>
+                    <span>Laporan</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ringkasan Pengeluaran Bulan Ini (Donut Chart + Kategori) -->
+            <div class="dk-card">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0">Ringkasan Pengeluaran</h6>
+                <span id="dashCurrentMonthLabel" class="badge rounded-pill" style="background: var(--dk-primary-soft); color: var(--dk-primary-dark);">Bulan Ini</span>
+              </div>
+              <div class="row align-items-center g-3">
+                <div class="col-5">
+                  <div style="position: relative; height: 145px;">
+                    <canvas id="dashSpendingChart"></canvas>
+                  </div>
+                </div>
+                <div class="col-7">
+                  <div id="dashSpendingLegend" class="d-flex flex-column gap-2"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan / Bawah: Daftar Dompet Ringkas & Transaksi Terbaru -->
+          <div class="col-12 col-xl-7">
+            <!-- Kartu Multi-Dompet Ringkas -->
+            <div class="dk-card mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0">Dompet Saya</h6>
+                <button type="button" class="btn btn-sm btn-link text-decoration-none fw-semibold p-0" style="color: var(--dk-primary);" onclick="AppRouter.navigate('dompet')">
+                  Kelola Dompet <i class="bi bi-chevron-right"></i>
+                </button>
+              </div>
+              <div id="dashWalletsRow" class="row g-2"></div>
+            </div>
+
+            <!-- Daftar Transaksi Terbaru -->
+            <div class="dk-card">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Transaksi Terbaru</h6>
+                <button type="button" class="btn btn-sm btn-link text-decoration-none fw-semibold p-0" style="color: var(--dk-primary);" onclick="AppRouter.navigate('transaksi')">
+                  Lihat Semua <i class="bi bi-chevron-right"></i>
+                </button>
+              </div>
+              <div id="dashRecentTransactions"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 2: MULTI-DOMPET
+           ==================================================================== -->
+      <section id="view-dompet" class="dk-view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="mb-1">Multi-Dompet</h4>
+            <p class="text-muted small mb-0">Kelola sumber dana tunai, rekening bank, dan e-wallet Anda.</p>
+          </div>
+          <button type="button" class="btn btn-dk-primary" onclick="WalletsModule.openModal()">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Dompet
+          </button>
+        </div>
+
+        <div class="dk-card mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: linear-gradient(90deg, #EDE9FE 0%, #FFFFFF 100%);">
+          <div>
+            <span class="small text-muted fw-semibold">Total Saldo Semua Dompet</span>
+            <h3 id="walletsTotalBalance" class="mb-0 tabular-nums" style="color: var(--dk-primary-deep);">Rp 0</h3>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-dk-soft btn-sm" onclick="AppRouter.navigate('transfer')">
+              <i class="bi bi-arrow-left-right me-1"></i> Transfer Antar-Dompet
+            </button>
+          </div>
+        </div>
+
+        <div id="walletsGrid" class="row g-3"></div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 3: PENCATATAN TRANSAKSI
+           ==================================================================== -->
+      <section id="view-transaksi" class="dk-view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="mb-1">Catatan Transaksi</h4>
+            <p class="text-muted small mb-0">Riwayat pemasukan dan pengeluaran lengkap dengan filter dan pencarian.</p>
+          </div>
+          <button type="button" class="btn btn-dk-primary" onclick="TransactionsModule.openModal()">
+            <i class="bi bi-plus-lg me-1"></i> Transaksi Baru
+          </button>
+        </div>
+
+        <!-- Ringkasan Filter Aktif -->
+        <div class="row g-3 mb-3">
+          <div class="col-4">
+            <div class="dk-card p-3">
+              <small class="text-muted d-block">Pemasukan</small>
+              <span id="txFilterIncome" class="fw-bold text-income tabular-nums">Rp 0</span>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="dk-card p-3">
+              <small class="text-muted d-block">Pengeluaran</small>
+              <span id="txFilterExpense" class="fw-bold text-expense tabular-nums">Rp 0</span>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="dk-card p-3">
+              <small class="text-muted d-block">Selisih</small>
+              <span id="txFilterNet" class="fw-bold tabular-nums">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="dk-card mb-3">
+          <div class="row g-2">
+            <div class="col-12 col-md-3">
+              <input type="text" id="txSearchInput" class="form-control" placeholder="Cari catatan / kategori..." oninput="TransactionsModule.render()" />
+            </div>
+            <div class="col-6 col-md-2">
+              <select id="txTypeFilter" class="form-select" onchange="TransactionsModule.render()">
+                <option value="all">Semua Jenis</option>
+                <option value="income">Pemasukan (+)</option>
+                <option value="expense">Pengeluaran (-)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <select id="txWalletFilter" class="form-select" onchange="TransactionsModule.render()">
+                <option value="all">Semua Dompet</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <select id="txCategoryFilter" class="form-select" onchange="TransactionsModule.render()">
+                <option value="all">Semua Kategori</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <input type="month" id="txMonthFilter" class="form-control" onchange="TransactionsModule.render()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Transaksi -->
+        <div class="dk-card">
+          <div id="transactionsListContainer"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 4: TRANSFER ANTAR-DOMPET
+           ==================================================================== -->
+      <section id="view-transfer" class="dk-view-section">
+        <div class="mb-4">
+          <h4 class="mb-1">Transfer Antar-Dompet</h4>
+          <p class="text-muted small mb-0">Pindahkan saldo antar sumber dana dengan penyesuaian otomatis.</p>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-12 col-lg-5">
+            <div class="dk-card">
+              <h6 class="mb-3"><i class="bi bi-arrow-left-right text-primary me-1"></i> Form Transfer Dana</h6>
+              <form id="transferForm" onsubmit="TransfersModule.handleSubmit(event)">
+                <input type="hidden" id="transferId" />
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Dompet Asal</label>
+                  <select id="transferFromWallet" class="form-select" required></select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Dompet Tujuan</label>
+                  <select id="transferToWallet" class="form-select" required></select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Nominal Transfer (Rp)</label>
+                  <input type="number" id="transferAmount" class="form-control" min="1" step="any" placeholder="Contoh: 250000" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Tanggal</label>
+                  <input type="date" id="transferDate" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Catatan (Opsional)</label>
+                  <input type="text" id="transferNote" class="form-control" placeholder="Misal: Tarik tunai ATM / Top up e-wallet" />
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-dk-primary flex-grow-1">
+                    <i class="bi bi-check2-circle me-1"></i> Simpan Transfer
+                  </button>
+                  <button type="button" id="transferCancelEditBtn" class="btn btn-light border d-none" onclick="TransfersModule.resetForm()">
+                    Batal
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-7">
+            <div class="dk-card">
+              <h6 class="mb-3">Riwayat Transfer Antar-Dompet</h6>
+              <div id="transfersListContainer"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 5: KATEGORI KUSTOM
+           ==================================================================== -->
+      <section id="view-kategori" class="dk-view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="mb-1">Kategori Kustom</h4>
+            <p class="text-muted small mb-0">Atur kategori pemasukan dan pengeluaran lengkap dengan ikon serta warna.</p>
+          </div>
+          <button type="button" class="btn btn-dk-primary" onclick="CategoriesModule.openModal()">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Kategori
+          </button>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-12 col-lg-6">
+            <div class="dk-card">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge bg-expense-soft px-3 py-2 rounded-pill"><i class="bi bi-arrow-up-right me-1"></i> Kategori Pengeluaran</span>
+              </div>
+              <div id="expenseCategoriesList"></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="dk-card">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge bg-income-soft px-3 py-2 rounded-pill"><i class="bi bi-arrow-down-left me-1"></i> Kategori Pemasukan</span>
+              </div>
+              <div id="incomeCategoriesList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 6: ANGGARAN BULANAN
+           ==================================================================== -->
+      <section id="view-anggaran" class="dk-view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="mb-1">Anggaran Bulanan</h4>
+            <p class="text-muted small mb-0">Tetapkan batas pengeluaran per kategori agar keuangan tetap terkendali.</p>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <input type="month" id="budgetMonthSelector" class="form-control" style="width: auto;" onchange="BudgetsModule.render()" />
+            <button type="button" class="btn btn-dk-primary" onclick="BudgetsModule.openModal()">
+              <i class="bi bi-plus-lg me-1"></i> Atur Anggaran
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-md-4">
+            <div class="dk-card">
+              <small class="text-muted">Total Batas Anggaran</small>
+              <h4 id="budgetTotalLimit" class="mb-0 mt-1 tabular-nums">Rp 0</h4>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="dk-card">
+              <small class="text-muted">Total Terpakai</small>
+              <h4 id="budgetTotalSpent" class="mb-0 mt-1 text-expense tabular-nums">Rp 0</h4>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="dk-card">
+              <small class="text-muted">Sisa Anggaran</small>
+              <h4 id="budgetTotalRemaining" class="mb-0 mt-1 text-income tabular-nums">Rp 0</h4>
+            </div>
+          </div>
+        </div>
+
+        <div id="budgetsListContainer" class="row g-3"></div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 7: TARGET TABUNGAN
+           ==================================================================== -->
+      <section id="view-tabungan" class="dk-view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="mb-1">Target Tabungan</h4>
+            <p class="text-muted small mb-0">Wujudkan rencana keuangan Anda dan pantau progresnya dari waktu ke waktu.</p>
+          </div>
+          <button type="button" class="btn btn-dk-primary" onclick="SavingsModule.openModal()">
+            <i class="bi bi-plus-lg me-1"></i> Target Baru
+          </button>
+        </div>
+
+        <div id="savingsListContainer" class="row g-3"></div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 8: CATATAN UTANG & PIUTANG
+           ==================================================================== -->
+      <section id="view-utang" class="dk-view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="mb-1">Catatan Utang & Piutang</h4>
+            <p class="text-muted small mb-0">Kelola daftar pinjaman, cicilan, jatuh tempo, serta status pelunasan.</p>
+          </div>
+          <button type="button" class="btn btn-dk-primary" onclick="DebtsModule.openModal()">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Catatan
+          </button>
+        </div>
+
+        <!-- Ringkasan Utang & Piutang Aktif -->
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <div class="dk-card">
+              <small class="text-muted">Total Utang Belum Lunas</small>
+              <h4 id="debtTotalOwe" class="text-expense tabular-nums mb-0 mt-1">Rp 0</h4>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="dk-card">
+              <small class="text-muted">Total Piutang Belum Lunas</small>
+              <h4 id="debtTotalReceivable" class="text-income tabular-nums mb-0 mt-1">Rp 0</h4>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Utang/Piutang -->
+        <div class="dk-card mb-3 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-sm btn-dk-primary" data-debt-kind="all" onclick="DebtsModule.setKindFilter('all', this)">Semua</button>
+            <button type="button" class="btn btn-sm btn-light border" data-debt-kind="debt" onclick="DebtsModule.setKindFilter('debt', this)">Utang Saya</button>
+            <button type="button" class="btn btn-sm btn-light border" data-debt-kind="receivable" onclick="DebtsModule.setKindFilter('receivable', this)">Piutang</button>
+          </div>
+          <select id="debtStatusFilter" class="form-select form-select-sm" style="width: auto;" onchange="DebtsModule.render()">
+            <option value="all">Semua Status</option>
+            <option value="unpaid">Belum Lunas</option>
+            <option value="paid">Sudah Lunas</option>
+          </select>
+        </div>
+
+        <div id="debtsListContainer" class="row g-3"></div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 9: LAPORAN & EKSPOR (EXCEL / PDF)
+           ==================================================================== -->
+      <section id="view-laporan" class="dk-view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 class="mb-1">Laporan & Statistik Keuangan</h4>
+            <p class="text-muted small mb-0">Analisis pemasukan dan pengeluaran per periode serta ekspor ke Excel atau PDF.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-success rounded-3 fw-semibold" onclick="ReportsModule.exportExcel()">
+              <i class="bi bi-file-earmark-excel me-1"></i> Ekspor Excel
+            </button>
+            <button type="button" class="btn btn-danger rounded-3 fw-semibold" onclick="ReportsModule.exportPDF()">
+              <i class="bi bi-file-earmark-pdf me-1"></i> Ekspor PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Periode Laporan -->
+        <div class="dk-card mb-4">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold">Periode Laporan</label>
+              <select id="reportPeriodPreset" class="form-select" onchange="ReportsModule.handlePresetChange()">
+                <option value="thisMonth">Bulan Ini</option>
+                <option value="lastMonth">Bulan Lalu</option>
+                <option value="last3Months">3 Bulan Terakhir</option>
+                <option value="thisYear">Tahun Ini</option>
+                <option value="custom">Rentang Tanggal Kustom</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Dari Tanggal</label>
+              <input type="date" id="reportStartDate" class="form-control" onchange="ReportsModule.render()" />
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold">Sampai Tanggal</label>
+              <input type="date" id="reportEndDate" class="form-control" onchange="ReportsModule.render()" />
+            </div>
+            <div class="col-12 col-md-2">
+              <button type="button" class="btn btn-dk-soft w-100" onclick="ReportsModule.render()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Muat
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Periode -->
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-md-4">
+            <div class="dk-card">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="dk-icon-box bg-income-soft" style="width: 34px; height: 34px; font-size: 1rem;"><i class="bi bi-arrow-down-left"></i></span>
+                <small class="text-muted fw-semibold">Total Pemasukan</small>
+              </div>
+              <h4 id="reportTotalIncome" class="text-income tabular-nums mb-0">Rp 0</h4>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="dk-card">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="dk-icon-box bg-expense-soft" style="width: 34px; height: 34px; font-size: 1rem;"><i class="bi bi-arrow-up-right"></i></span>
+                <small class="text-muted fw-semibold">Total Pengeluaran</small>
+              </div>
+              <h4 id="reportTotalExpense" class="text-expense tabular-nums mb-0">Rp 0</h4>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="dk-card">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="dk-icon-box" style="width: 34px; height: 34px; font-size: 1rem; background: var(--dk-primary-soft); color: var(--dk-primary);"><i class="bi bi-wallet2"></i></span>
+                <small class="text-muted fw-semibold">Selisih Bersih</small>
+              </div>
+              <h4 id="reportNetBalance" class="tabular-nums mb-0">Rp 0</h4>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafik Laporan -->
+        <div class="row g-4 mb-4">
+          <div class="col-12 col-lg-7">
+            <div class="dk-card h-100">
+              <h6 class="mb-3">Tren Pemasukan vs Pengeluaran</h6>
+              <div style="height: 260px;">
+                <canvas id="reportTrendChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-5">
+            <div class="dk-card h-100">
+              <h6 class="mb-3">Pengeluaran per Kategori</h6>
+              <div style="height: 190px;" class="mb-3">
+                <canvas id="reportCategoryChart"></canvas>
+              </div>
+              <div id="reportCategoryBreakdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Rincian Transaksi Periode -->
+        <div class="dk-card">
+          <h6 class="mb-3">Rincian Transaksi pada Periode Terpilih</h6>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Kategori</th>
+                  <th>Dompet</th>
+                  <th>Catatan</th>
+                  <th class="text-end">Nominal</th>
+                </tr>
+              </thead>
+              <tbody id="reportTransactionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 10: CADANGAN DATA (JSON EKSPOR & IMPOR)
+           ==================================================================== -->
+      <section id="view-cadangan" class="dk-view-section">
+        <div class="mb-4">
+          <h4 class="mb-1">Cadangan & Pemulihan Data</h4>
+          <p class="text-muted small mb-0">Simpan cadangan data ke file JSON agar aman saat berganti perangkat atau membersihkan browser.</p>
+        </div>
+
+        <!-- Statistik Penyimpanan -->
+        <div class="dk-card mb-4">
+          <h6 class="mb-3">Ringkasan Data Tersimpan di Browser</h6>
+          <div id="backupStatsGrid" class="row g-2 text-center"></div>
+        </div>
+
+        <div class="row g-4">
+          <!-- Ekspor JSON -->
+          <div class="col-12 col-md-6">
+            <div class="dk-card h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="dk-icon-box mb-3" style="background: var(--dk-primary-soft); color: var(--dk-primary);">
+                  <i class="bi bi-download"></i>
+                </div>
+                <h5>Ekspor Cadangan (JSON)</h5>
+                <p class="text-muted small">Unduh seluruh data dompet, kategori, transaksi, transfer, anggaran, tabungan, dan utang/piutang dalam satu file <code>.json</code>.</p>
+              </div>
+              <button type="button" class="btn btn-dk-primary w-100 mt-2" onclick="BackupModule.exportJSON()">
+                <i class="bi bi-file-earmark-arrow-down me-1"></i> Unduh File Cadangan (.json)
+              </button>
+            </div>
+          </div>
+
+          <!-- Impor JSON -->
+          <div class="col-12 col-md-6">
+            <div class="dk-card h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="dk-icon-box bg-income-soft mb-3">
+                  <i class="bi bi-upload"></i>
+                </div>
+                <h5>Impor Cadangan (JSON)</h5>
+                <p class="text-muted small">Pulihkan data dari file cadangan <code>.json</code> DompetKu sebelumnya. Data saat ini akan digantikan oleh isi file cadangan.</p>
+                <input type="file" id="importJsonFileInput" accept=".json,application/json" class="form-control mb-2" />
+              </div>
+              <button type="button" class="btn btn-success rounded-3 fw-semibold w-100 mt-2" onclick="BackupModule.handleImportClick()">
+                <i class="bi bi-file-earmark-arrow-up me-1"></i> Pulihkan dari File JSON
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zona Reset -->
+        <div class="dk-card mt-4 border-danger border-opacity-25">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+              <h6 class="text-danger mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Reset Data Aplikasi</h6>
+              <p class="text-muted small mb-0">Kembalikan ke data contoh awal atau kosongkan seluruh catatan di perangkat ini.</p>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="BackupModule.confirmResetSample()">
+                Muat Data Contoh
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-3" onclick="BackupModule.confirmClearAll()">
+                Hapus Semua Data
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           VIEW 11: KUNCI APLIKASI (PIN LOKAL OPSIONAL)
+           ==================================================================== -->
+      <section id="view-kunci" class="dk-view-section">
+        <div class="mb-4">
+          <h4 class="mb-1">Kunci Aplikasi (PIN Lokal)</h4>
+          <p class="text-muted small mb-0">Lindungi tampilan aplikasi di browser perangkat ini dengan PIN 4–6 digit tanpa perlu membuat akun.</p>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-12 col-lg-6">
+            <div class="dk-card">
+              <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                <div>
+                  <h6 class="mb-0">Status Kunci PIN</h6>
+                  <small id="pinStatusLabel" class="text-muted">Nonaktif</small>
+                </div>
+                <div class="form-check form-switch fs-4 mb-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="pinEnableSwitch" onchange="SecurityService.handleToggleSwitch(this)" />
+                </div>
+              </div>
+
+              <form id="pinSetupForm" onsubmit="SecurityService.handleSavePin(event)">
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">PIN Baru (4–6 Angka)</label>
+                  <input type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" id="newPinInput" class="form-control" placeholder="Masukkan 4–6 digit angka" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Konfirmasi PIN Baru</label>
+                  <input type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" id="confirmPinInput" class="form-control" placeholder="Ulangi PIN yang sama" required />
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-dk-primary">
+                    <i class="bi bi-shield-check me-1"></i> Simpan & Aktifkan PIN
+                  </button>
+                  <button type="button" id="testLockBtn" class="btn btn-dk-soft d-none" onclick="SecurityService.lockNow()">
+                    <i class="bi bi-lock me-1"></i> Uji Kunci Sekarang
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <div class="dk-card" style="background: var(--dk-surface-soft);">
+              <h6><i class="bi bi-info-circle text-primary me-1"></i> Catatan Keamanan</h6>
+              <ul class="small text-muted ps-3 mb-0 d-flex flex-column gap-2">
+                <li>Kunci PIN bersifat opsional dan bekerja secara lokal di browser perangkat ini tanpa server.</li>
+                <li>Jika Anda lupa PIN, Anda dapat mereset data situs browser dan memulihkan keuangan Anda dari file <strong>Cadangan Data (.json)</strong>.</li>
+                <li>Gunakan tombol <strong>Kunci Layar</strong> di bagian atas kapan saja saat meninggalkan perangkat Anda.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BOTTOM NAVIGATION BAR (MOBILE)
+       ======================================================================== -->
+  <nav class="dk-bottom-nav" aria-label="Navigasi Bawah HP">
+    <div class="dk-bottom-nav-grid">
+      <button type="button" class="dk-bottom-item active" data-route="beranda">
+        <i class="bi bi-house-door-fill"></i>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="dk-bottom-item" data-route="transaksi">
+        <i class="bi bi-receipt-cutoff"></i>
+        <span>Transaksi</span>
+      </button>
+      <div class="dk-fab-wrap">
+        <button type="button" class="dk-fab-btn" aria-label="Tambah Transaksi Cepat" onclick="TransactionsModule.openModal()">
+          <i class="bi bi-plus-lg"></i>
+        </button>
+      </div>
+      <button type="button" class="dk-bottom-item" data-route="laporan">
+        <i class="bi bi-bar-chart-line"></i>
+        <span>Laporan</span>
+      </button>
+      <button type="button" class="dk-bottom-item" data-bs-toggle="offcanvas" data-bs-target="#mobileMoreDrawer">
+        <i class="bi bi-grid"></i>
+        <span>Menu</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- OFFCANVAS DRAWER MENU LENGKAP (MOBILE) -->
+  <div class="offcanvas offcanvas-bottom rounded-top-4" tabindex="-1" id="mobileMoreDrawer" style="height: auto; max-height: 82vh;">
+    <div class="offcanvas-header border-bottom">
+      <h6 class="offcanvas-title fw-bold">Semua Fitur DompetKu</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="row g-2 text-center">
+        <div class="col-4">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="dompet" data-bs-dismiss="offcanvas">
+            <i class="bi bi-credit-card-2-front fs-4 text-primary d-block mb-1"></i>
+            <span class="small fw-semibold">Multi-Dompet</span>
+          </button>
+        </div>
+        <div class="col-4">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="transfer" data-bs-dismiss="offcanvas">
+            <i class="bi bi-arrow-left-right fs-4 text-primary d-block mb-1"></i>
+            <span class="small fw-semibold">Transfer</span>
+          </button>
+        </div>
+        <div class="col-4">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="kategori" data-bs-dismiss="offcanvas">
+            <i class="bi bi-tags fs-4 text-primary d-block mb-1"></i>
+            <span class="small fw-semibold">Kategori</span>
+          </button>
+        </div>
+        <div class="col-4">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="anggaran" data-bs-dismiss="offcanvas">
+            <i class="bi bi-pie-chart fs-4 text-warning d-block mb-1"></i>
+            <span class="small fw-semibold">Anggaran</span>
+          </button>
+        </div>
+        <div class="col-4">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="tabungan" data-bs-dismiss="offcanvas">
+            <i class="bi bi-piggy-bank fs-4 text-success d-block mb-1"></i>
+            <span class="small fw-semibold">Tabungan</span>
+          </button>
+        </div>
+        <div class="col-4">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="utang" data-bs-dismiss="offcanvas">
+            <i class="bi bi-journal-check fs-4 text-danger d-block mb-1"></i>
+            <span class="small fw-semibold">Utang/Piutang</span>
+          </button>
+        </div>
+        <div class="col-6">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="cadangan" data-bs-dismiss="offcanvas">
+            <i class="bi bi-cloud-arrow-down fs-4 text-primary d-block mb-1"></i>
+            <span class="small fw-semibold">Cadangan JSON</span>
+          </button>
+        </div>
+        <div class="col-6">
+          <button type="button" class="dk-card p-3 w-100 border-0 shadow-none bg-light" data-route="kunci" data-bs-dismiss="offcanvas">
+            <i class="bi bi-shield-lock fs-4 text-dark d-block mb-1"></i>
+            <span class="small fw-semibold">Kunci PIN</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL-MODAL CRUD & KONFIRMASI (TANPA ALERT / CONFIRM BAWAAN BROWSER)
+       ======================================================================== -->
+
+  <!-- Modal Tambah / Edit Transaksi -->
+  <div class="modal fade" id="transactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="transactionModalTitle">Catat Transaksi</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <form id="transactionForm" onsubmit="TransactionsModule.handleSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="txId" />
+            <!-- Switch Pemasukan / Pengeluaran -->
+            <div class="btn-group w-100 mb-3" role="group">
+              <input type="radio" class="btn-check" name="txTypeRadio" id="txTypeExpense" value="expense" checked onchange="TransactionsModule.onTypeChange()" />
+              <label class="btn btn-outline-danger fw-semibold" for="txTypeExpense"><i class="bi bi-arrow-up-right me-1"></i> Pengeluaran</label>
+
+              <input type="radio" class="btn-check" name="txTypeRadio" id="txTypeIncome" value="income" onchange="TransactionsModule.onTypeChange()" />
+              <label class="btn btn-outline-success fw-semibold" for="txTypeIncome"><i class="bi bi-arrow-down-left me-1"></i> Pemasukan</label>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Nominal (Rp)</label>
+              <input type="number" id="txAmount" class="form-control form-control-lg fw-bold" min="1" step="any" placeholder="0" required />
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Kategori</label>
+                <select id="txCategory" class="form-select" required></select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Dompet</label>
+                <select id="txWallet" class="form-select" required></select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Tanggal</label>
+              <input type="date" id="txDate" class="form-control" required />
+            </div>
+
+            <div class="mb-1">
+              <label class="form-label small fw-semibold">Catatan (Opsional)</label>
+              <input type="text" id="txNote" class="form-control" placeholder="Misal: Makan siang, Belanja bulanan, Gaji..." />
+            </div>
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-dk-primary px-4">Simpan Transaksi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Dompet -->
+  <div class="modal fade" id="walletModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="walletModalTitle">Tambah Dompet</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="walletForm" onsubmit="WalletsModule.handleSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="walletId" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Nama Dompet</label>
+              <input type="text" id="walletName" class="form-control" placeholder="Misal: Dompet Tunai, Bank BCA, GoPay" required />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Jenis Sumber Dana</label>
+                <select id="walletType" class="form-select">
+                  <option value="Tunai">Tunai</option>
+                  <option value="Rekening Bank">Rekening Bank</option>
+                  <option value="E-Wallet">E-Wallet</option>
+                  <option value="Tabungan / Lainnya">Tabungan / Lainnya</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Saldo Awal (Rp)</label>
+                <input type="number" id="walletInitialBalance" class="form-control" step="any" value="0" required />
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Warna Kartu Dompet</label>
+              <div id="walletColorPicker" class="d-flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-dk-primary px-4">Simpan Dompet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Kategori -->
+  <div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="categoryModalTitle">Tambah Kategori</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="categoryForm" onsubmit="CategoriesModule.handleSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="categoryId" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Nama Kategori</label>
+              <input type="text" id="categoryName" class="form-control" placeholder="Misal: Makan, Transportasi, Bonus" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Jenis Kategori</label>
+              <select id="categoryType" class="form-select">
+                <option value="expense">Pengeluaran</option>
+                <option value="income">Pemasukan</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Pilih Warna</label>
+              <div id="categoryColorPicker" class="d-flex flex-wrap gap-2"></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Pilih Ikon</label>
+              <div id="categoryIconPicker" class="d-flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-dk-primary px-4">Simpan Kategori</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Atur Anggaran Bulanan -->
+  <div class="modal fade" id="budgetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="budgetModalTitle">Atur Batas Anggaran</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="budgetForm" onsubmit="BudgetsModule.handleSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="budgetId" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Bulan Anggaran</label>
+              <input type="month" id="budgetMonth" class="form-control" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Kategori Pengeluaran</label>
+              <select id="budgetCategory" class="form-select" required></select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Batas Maksimal Pengeluaran (Rp)</label>
+              <input type="number" id="budgetLimit" class="form-control" min="1" step="any" placeholder="Contoh: 1500000" required />
+            </div>
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-dk-primary px-4">Simpan Anggaran</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Target Tabungan -->
+  <div class="modal fade" id="savingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="savingModalTitle">Target Tabungan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="savingForm" onsubmit="SavingsModule.handleSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="savingId" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Nama Target Tabungan</label>
+              <input type="text" id="savingTitle" class="form-control" placeholder="Misal: Dana Darurat, Liburan, Laptop Baru" required />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Nominal Target (Rp)</label>
+                <input type="number" id="savingTargetAmount" class="form-control" min="1" step="any" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Terkumpul Saat Ini (Rp)</label>
+                <input type="number" id="savingCurrentAmount" class="form-control" min="0" step="any" value="0" required />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Target Tenggat Waktu</label>
+              <input type="date" id="savingDeadline" class="form-control" required />
+            </div>
+            <div class="mb-1">
+              <label class="form-label small fw-semibold">Catatan (Opsional)</label>
+              <input type="text" id="savingNote" class="form-control" placeholder="Misal: Sisihkan Rp 500.000 tiap gajian" />
+            </div>
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-dk-primary px-4">Simpan Target</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Setoran Tabungan -->
+  <div class="modal fade" id="savingDepositModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h6 class="modal-title fw-bold">Tambah Setoran Tabungan</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form onsubmit="SavingsModule.handleDepositSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="depositSavingId" />
+            <div id="depositSavingName" class="small fw-semibold text-primary mb-2"></div>
+            <label class="form-label small fw-semibold">Nominal Setoran (Rp)</label>
+            <input type="number" id="depositAmountInput" class="form-control" min="1" step="any" placeholder="100000" required />
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="submit" class="btn btn-dk-primary w-100">Tambahkan ke Tabungan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Utang & Piutang -->
+  <div class="modal fade" id="debtModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h5 class="modal-title fw-bold" id="debtModalTitle">Catatan Utang / Piutang</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="debtForm" onsubmit="DebtsModule.handleSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="debtId" />
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Jenis Catatan</label>
+              <select id="debtKind" class="form-select">
+                <option value="debt">Utang Saya (Saya meminjam / cicilan)</option>
+                <option value="receivable">Piutang (Orang lain meminjam ke saya)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Nama Pihak / Lembaga</label>
+              <input type="text" id="debtPerson" class="form-control" placeholder="Misal: Budi, Koperasi, Cicilan Motor" required />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Nominal (Rp)</label>
+                <input type="number" id="debtAmount" class="form-control" min="1" step="any" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Jatuh Tempo</label>
+                <input type="date" id="debtDueDate" class="form-control" required />
+              </div>
+            </div>
+            <div class="mb-1">
+              <label class="form-label small fw-semibold">Catatan (Opsional)</label>
+              <input type="text" id="debtNote" class="form-control" placeholder="Keterangan cicilan atau janji bayar" />
+            </div>
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-dk-primary px-4">Simpan Catatan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Kustom (Pengganti window.confirm) -->
+  <div class="modal fade" id="customConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-body text-center p-4">
+          <div id="confirmModalIcon" class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 text-danger" style="width: 52px; height: 52px; font-size: 1.5rem;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+          </div>
+          <h6 id="confirmModalTitle" class="fw-bold mb-2">Konfirmasi</h6>
+          <p id="confirmModalMessage" class="small text-muted mb-4">Apakah Anda yakin?</p>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light flex-grow-1 rounded-3" data-bs-dismiss="modal">Batal</button>
+            <button type="button" id="confirmModalActionBtn" class="btn btn-danger flex-grow-1 rounded-3 fw-semibold">Ya, Lanjutkan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi (Pengganti window.alert) -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 2100;">
+    <div id="dkToast" class="toast align-items-center text-white bg-dark border-0 rounded-3 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body fw-medium" id="dkToastBody">Notifikasi</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Tutup"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       PUSTAKA JAVASCRIPT EKSTERNAL VIA CDN (BOOTSTRAP, CHART.JS, SHEETJS, JSPDF)
+       ======================================================================== -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/storage.js"></script>
+  <script src="assets/js/security.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+  <script src="assets/js/wallets.js"></script>
+  <script src="assets/js/transactions.js"></script>
+  <script src="assets/js/transfers.js"></script>
+  <script src="assets/js/categories.js"></script>
+  <script src="assets/js/budgets.js"></script>
+  <script src="assets/js/savings.js"></script>
+  <script src="assets/js/debts.js"></script>
+  <script src="assets/js/reports.js"></script>
+  <script src="assets/js/backup.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
